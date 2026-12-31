@@ -1,0 +1,10 @@
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[hop, inner sep=2pt] (v) at (0,0) {\includegraphics[width=4.55cm]{figures/shared/dauvao.pdf}};
+  \node[ghi, above=1pt of v] {\textbf{Đầu vào}: khung xương của clip 3 giây (45 frame)};
+  \node[nho, below=1pt of v] {136 điểm mỗi frame, mỗi điểm gồm $x$, $y$, độ tin cậy};
+  \node[hop, fill=clb, minimum height=1.25cm, minimum width=1.5cm] (m) at (3.55,0) {\textbf{Mô hình}\\phân loại};
+  \node[hop, anchor=west] (e) at (4.85,0.72) {\begin{tabular}{@{}l@{}}\textbf{Cảm xúc} (chọn 1 trong 5)\\[1pt] Anxiety, Peace, Weariness,\\ Happiness, \textcolor{cbl}{\textbf{Anger}}\end{tabular}};
+  \node[hop, anchor=west] (b) at (4.85,-0.76) {\begin{tabular}{@{}l@{}}\textbf{Hành vi} (chọn 1 trong 7)\\[1pt] Normal Driving, Looking Around,\\ \textcolor{cbl}{\textbf{Making Phone}}, Talking, Body\\ Movement, Smoking, Dozing Off\end{tabular}};
+  \node[ghi, above=1pt of e] {\textbf{Đầu ra}: hai nhãn cho cả clip};
+  \draw[mt] (v) -- (m); \draw[mt] (m.east) -- (e.west); \draw[mt] (m.east) -- (b.west);
+\end{tikzpicture}

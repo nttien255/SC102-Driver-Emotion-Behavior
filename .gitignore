@@ -1,0 +1,24 @@
+# Dữ liệu AIDE, file trung gian, trọng số (tạo lại hoặc tải riêng, xem README)
+data/
+cache/
+weights/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv*/
+
+# LaTeX
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.log
+report/*.out
+report/*.synctex.gz
+
+# Hệ điều hành, editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

@@ -1,0 +1,10 @@
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[hop, inner sep=2pt] (v) at (0,0) {\includegraphics[width=4.55cm]{figures/shared/dauvao.pdf}};
+  \node[ghi, above=1pt of v] {\textbf{Input}: skeleton of a 3-second clip (45 frames)};
+  \node[nho, below=1pt of v] {136 points per frame, each with $x$, $y$ and confidence};
+  \node[hop, fill=clb, minimum height=1.25cm, minimum width=1.5cm] (m) at (3.55,0) {\textbf{Classifier}};
+  \node[hop, anchor=west] (e) at (4.85,0.72) {\begin{tabular}{@{}l@{}}\textbf{Emotion} (one of 5)\\[1pt] Anxiety, Peace, Weariness,\\ Happiness, \textcolor{cbl}{\textbf{Anger}}\end{tabular}};
+  \node[hop, anchor=west] (b) at (4.85,-0.76) {\begin{tabular}{@{}l@{}}\textbf{Behavior} (one of 7)\\[1pt] Normal Driving, Looking Around,\\ \textcolor{cbl}{\textbf{Making Phone}}, Talking, Body\\ Movement, Smoking, Dozing Off\end{tabular}};
+  \node[ghi, above=1pt of e] {\textbf{Output}: two labels per clip};
+  \draw[mt] (v) -- (m); \draw[mt] (m.east) -- (e.west); \draw[mt] (m.east) -- (b.west);
+\end{tikzpicture}

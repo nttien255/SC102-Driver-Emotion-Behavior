@@ -1,0 +1,21 @@
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[hop, inner sep=2pt] (v) at (0,0) {\includegraphics[width=1.75cm]{figures/shared/dauvao1.pdf}};
+  \node[nho, above=1pt of v] {3-second clip\\ $45 \times 136$ points};
+  \node[hop, fill=clg] (f) at (2.45,0.95) {\textbf{244 features}\\ 196 basic\\ + 48 hand--head};
+  \node[hop, fill=clg] (s) at (2.45,-1.15) {\textbf{Joint sequence}\\ 16 time steps\\ $\times$ 14 joints};
+  \node[hop, fill=cla, minimum width=2.2cm] (h) at (5.05,1.55) {\textbf{HGB}\\ boosted trees};
+  \node[hop, fill=cla, minimum width=2.2cm] (l) at (5.05,0.35) {\textbf{LR}\\ logistic regression};
+  \node[hop, fill=clo, minimum width=2.2cm] (g) at (5.05,-1.15) {\textbf{UbH-GCN-MT}\\ multi-task graph net};
+  \foreach \n/\y/\t in {h/1.55/H,l/0.35/L,g/-1.15/G} {
+    \node[hop, fill=white] (q\n) at (7.75,\y) {$q^{\t}_k \propto p^{\t}_k / \pi^{\t}_k$};
+    \draw[mt] (\n) -- node[nho, above] {$p^{\t}$} (q\n); }
+  \node[ghi] at (7.75,2.25) {\textbf{Adjustment}};
+  \node[ghi] at (5.05,2.25) {\textbf{Three models}};
+  \node[ghi] at (2.45,2.25) {\textbf{Representation}};
+  \node[ghi] at (10.2,2.25) {\textbf{Fusion}};
+  \node[hop, fill=clb] (m) at (10.2,0.35) {\textbf{Average}\\ $\bar q_k = \frac{1}{3}\sum_m q^m_k$};
+  \node[hop, fill=clb] (o) at (10.2,-1.15) {\textbf{Answer}\\ $\hat y = \arg\max_k \bar q_k$};
+  \draw[mt] (v.east) -- (f.west); \draw[mt] (v.east) -- (s.west);
+  \draw[mt] (f.east) -- (h.west); \draw[mt] (f.east) -- (l.west); \draw[mt] (s) -- (g);
+  \draw[mt] (qh.east) -- (m.west); \draw[mt] (ql) -- (m); \draw[mt] (qg.east) -- (m.west); \draw[mt] (m) -- (o);
+\end{tikzpicture}

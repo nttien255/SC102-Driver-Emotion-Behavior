@@ -1,0 +1,124 @@
+# Nhận biết cảm xúc và hành vi tài xế từ khung xương (TriSkel)
+
+Báo cáo cuối kỳ và mã nguồn, môn SC102 – Phương pháp nghiên cứu khoa học.
+Nhóm: Nguyễn Trọng Tiến, Lê Tiến Bình, Hoàng Minh Anh, Trần Nguyên Khánh.
+
+- **Báo cáo:** [tiếng Việt](report/report_vi.pdf) · [tiếng Anh](report/report_en.pdf)
+- **Kết quả đầy đủ:** [results/summary.md](results/summary.md)
+
+## Bài toán
+
+Đầu vào là khung xương của một clip dài khoảng 3 giây (bộ dữ liệu AIDE, 2.898 clip). Đầu ra là hai nhãn:
+
+- **Cảm xúc** (5 lớp): Anxiety, Peace, Weariness, Happiness, Anger.
+- **Hành vi** (7 lớp): Normal Driving, Looking Around, Making Phone, Talking, Body Movement, Smoking, Dozing Off.
+
+Nghiên cứu có hai phần:
+
+1. **Cách chia dữ liệu VG-4cam.** Trên cách chia chính thức của AIDE, 65,2% clip kiểm tra có đoạn cùng video trong tập huấn luyện. VG-4cam gom clip thành 607 nhóm video rồi chia nguyên nhóm vào 5 phần, và không còn phát hiện trường hợp lẫn video nào.
+2. **Mô hình TriSkel.** TriSkel ghép ba mô hình khung xương: cây tăng cường (HGB), hồi quy logistic (LR) và mạng đồ thị đa nhiệm (UbH-GCN-MT). Xác suất của mỗi mô hình được chia cho tần suất lớp trong phần huấn luyện, rồi lấy trung bình đều.
+
+## Kết quả chính
+
+macro-F1 (%):
+
+| Mô hình | Official, cảm xúc | Official, hành vi | VG-4cam, cảm xúc | VG-4cam, hành vi |
+| --- | ---: | ---: | ---: | ---: |
+| Lớp đông nhất | 14,9 | 8,3 | 14,9 | 8,6 |
+| LR | 39,9 | 59,3 | 25,7 | 40,7 |
+| RF | 56,3 | 57,3 | 21,9 | 40,0 |
+| HGB | 58,9 | 58,9 | 25,6 | 44,5 |
+| HGB + hiệu chỉnh | 61,7 | 62,3 | 28,4 | 47,4 |
+| UbH-GCN | 59,4 | 62,0 | 26,5 | 44,4 |
+| UbH-GCN-MT | 61,0 | 62,9 | 25,1 | 42,2 |
+| **TriSkel** | 61,6 | 69,0 | **30,8** | **50,1** |
+
+- Mọi mô hình giảm mạnh khi clip kiểm tra không còn cùng video với clip huấn luyện.
+- Với hành vi, TriSkel hơn HGB 5,6 điểm (khoảng tin cậy 95%: [+2,6; +8,9]), và lặp lại ở hai cách chia đối chiếu.
+- Khoảng một nửa mức tăng đó đến từ bước hiệu chỉnh tần suất lớp. So với HGB cũng được hiệu chỉnh, TriSkel chỉ hơn rõ trên VG-4cam (+2,7 [+0,3; +5,1]).
+
+## Cấu trúc
+
+```
+report/             báo cáo (PDF và LaTeX, tiếng Việt và tiếng Anh)
+triskel/            thư viện
+  config.py           đường dẫn, tên lớp, tên cách chia
+  data.py             đọc annotation, nhãn, cách chia
+  features.py         196 đặc trưng cơ bản + 48 đặc trưng tay–đầu; chuỗi khớp cho mạng đồ thị
+  classical.py        LR, RF, HGB; trọng số theo nhóm video và lớp; tần suất lớp
+  graph_net.py        UbH-GCN, UbH-GCN-MT, hàm mất mát BLV, vòng huấn luyện
+  fusion.py           hiệu chỉnh theo tần suất lớp và ghép
+  video_groups.py     tìm clip cùng video, dựng nhóm và năm phần
+  evaluate.py         macro-F1, Accuracy, bootstrap theo nhóm video
+  predictions.py      đọc, ghi xác suất dự đoán
+scripts/            sáu bước chạy, đánh số theo thứ tự
+splits/             nhãn và các cách chia dữ liệu
+predictions/        xác suất của từng mô hình trên từng cách chia (CSV)
+results/            bảng kết quả, sinh bởi scripts/5_evaluate.py
+third_party/UbH-GCN mã gốc của mạng UbH-GCN, giấy phép MIT
+```
+
+Báo cáo gọi thư mục mã nguồn là `submission/`; trong repo này đó là thư mục gốc.
+
+## Tính lại các bảng kết quả (không cần dữ liệu AIDE, không cần GPU)
+
+Xác suất dự đoán của mọi mô hình đã có trong `predictions/`. Với Python 3.12:
+
+```
+pip install numpy scikit-learn
+python scripts/5_evaluate.py
+```
+
+Lệnh chạy dưới một phút, ghi `results/summary.md` và `results/summary.json`. Phần đầu của `summary.md` là Bảng 7, 8, 10 và 11 của báo cáo, cùng thứ tự dòng.
+
+## Chạy lại từ đầu
+
+1. Cài các gói: `pip install -r requirements.txt`. Mạng đồ thị cần GPU NVIDIA (đã chạy trên RTX 3050 Laptop 4 GB); các bước khác chỉ cần CPU.
+2. Tải AIDE từ kho của tác giả (<https://github.com/ydk122024/AIDE>) và giải nén. Đặt biến môi trường `AIDE_ROOT` trỏ tới thư mục `AIDE_Dataset` (chứa `annotation/` và các thư mục clip). File trung gian ghi vào `cache/`, đổi bằng `TRISKEL_CACHE`.
+3. Chạy lần lượt:
+
+| Bước | Lệnh | Việc làm | Thời gian |
+| --- | --- | --- | --- |
+| 1 | `python scripts/1_prepare_features.py` | Khung xương → 244 đặc trưng và chuỗi 16 × 14 khớp | ~3 phút |
+| 2 | `python scripts/2_build_video_groups.py --split VG-4cam` | Ảnh bốn camera → nhóm video và năm phần; so với file trong `splits/` | tùy ổ đĩa, có thể bỏ qua |
+| 3 | `python scripts/3_train_graph_network.py --model UbH-GCN-MT --split VG-4cam` | Huấn luyện mạng đồ thị, 5 vòng × 3 lần | ~6 phút mỗi lần |
+| 4 | `python scripts/4_train_classical_models.py` | LR, RF, HGB và hai thành phần của TriSkel | ~15 phút với 7 tiến trình |
+| 5 | `python scripts/5_evaluate.py` | Ghép TriSkel, tính các bảng của báo cáo | < 1 phút |
+| 6 | `python scripts/6_predict.py --clip 690 1141` | Nạp trọng số, dự đoán cảm xúc và hành vi của vài clip | vài giây |
+
+Bước 3 lặp lại với `--model UbH-GCN` để có baseline, và với từng cách chia. Bước 3 và 4 ghi đè xác suất trong `predictions/` và lưu trọng số vào `weights/`; thêm `--out` và `--weights` để ghi ra chỗ khác.
+
+Bước 6 cần `weights/`. Thư mục này nặng khoảng 358 MB nên không nằm trong repo; chạy bước 3 và 4 để tạo lại. `python scripts/6_predict.py --check` dự đoán lại mọi clip kiểm tra và so với `predictions/`.
+
+## Bốn cách chia dữ liệu
+
+| Tên | Đơn vị chia | Vai trò |
+| --- | --- | --- |
+| Official | từng clip, ngẫu nhiên (của tác giả AIDE) | so với bài gốc |
+| **VG-4cam** | nhóm video suy ra từ bốn camera, 5 phần | **cách chia chính** |
+| VG-2cam | nhóm video suy ra từ hai camera | đối chiếu |
+| VG-2cam-93 | như VG-2cam, ngưỡng cao hơn | đối chiếu |
+
+`splits/<tên>.json` ghi nhóm video và phần của từng clip; `val_groups` là các nhóm dùng làm val ở mỗi vòng. Cách chia Official nằm ở cột `official` của `splits/labels.csv`.
+
+## Biên dịch báo cáo
+
+Trong thư mục `report/`, thay `report_vi` bằng `report_en` để có bản tiếng Anh:
+
+```
+xelatex report_vi
+bibtex report_vi
+xelatex report_vi
+xelatex report_vi
+```
+
+Cần các font Times New Roman, Arial và Consolas.
+
+## Ghi chú
+
+- AIDE không công bố mã người lái, nên kết luận chỉ áp dụng cho đoạn video chưa thấy, không phải tài xế chưa thấy.
+- `predictions/UbH-GCN_Official.csv` chỉ lưu câu trả lời (0 hoặc 1), không lưu xác suất. File này đủ để tính mọi chỉ số vì UbH-GCN trên Official chỉ dùng làm baseline.
+- Mạng đồ thị có yếu tố ngẫu nhiên. Trên cùng máy, chạy lại cho đúng kết quả đã lưu; trên GPU hoặc phiên bản PyTorch khác có thể lệch nhẹ.
+- LR dừng theo ngưỡng sai số, nên số luồng CPU khác nhau làm macro-F1 của LR và TriSkel lệch tối đa khoảng 0,1 điểm. HGB và RF không bị ảnh hưởng.
+- Repo không chứa dữ liệu gốc của AIDE, trừ vài hình minh hoạ trong báo cáo (khung xương và ảnh thu nhỏ của camera trước xe). `splits/labels.csv` chỉ có mã clip và nhãn.
+- UbH-GCN: Wu và cộng sự, ECCV 2024, <https://github.com/jerry-wjh/UbH-GCN>.

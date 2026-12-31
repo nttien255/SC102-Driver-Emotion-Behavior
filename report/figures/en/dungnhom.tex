@@ -1,0 +1,40 @@
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \tikzset{cl/.style={draw=black!60, fill=clg, minimum width=0.5cm, minimum height=0.32cm, inner sep=0pt, font=\rmfamily\tiny}}
+  % buoc 1
+  \node[ghi, anchor=west] at (0,2.35) {\textbf{Step 1.} Link pairs of clips};
+  \node[cl] (a) at (0.55,1.75) {A}; \node[cl] (b) at (1.75,1.75) {B};
+  \draw[cbl, line width=1pt] (a) -- (b); \node[nho, anchor=west] at (2.1,1.75) {end of A matches start of B:\\ in-car and front ($\ge$ 0.80)};
+  \node[cl] (c) at (0.55,1.0) {C}; \node[cl] (d) at (1.75,1.0) {D};
+  \draw[caq, line width=1pt] (c) -- (d); \node[nho, anchor=west] at (2.1,1.0) {end of C matches start of D:\\ left and right ($\ge$ 0.742)};
+  \node[cl] (e) at (0.55,0.25) {E}; \node[cl] (f) at (1.75,0.25) {F};
+  \draw[cor, line width=1pt] (e) -- (f); \node[nho, anchor=west] at (2.1,0.25) {nearly identical scene\\ at some moment ($\ge$ 0.90)};
+  \draw[black!25] (4.95,-0.35) -- (4.95,2.5);
+  % buoc 2
+  \node[ghi, anchor=west] at (5.1,2.35) {\textbf{Step 2.} Form groups};
+  \begin{scope}[xshift=5.2cm]
+    \foreach \i/\x/\y in {1/0.3/1.7,2/1.0/1.8,3/1.7/1.6,4/1.0/1.15} \node[cl, minimum width=0.36cm, minimum height=0.26cm] (g\i) at (\x,\y) {};
+    \draw[cbl, line width=0.9pt] (g1)--(g2)--(g3); \draw[cor, line width=0.9pt] (g2)--(g4);
+    \draw[dashed, black!55, rounded corners=4pt] (0.0,0.9) rectangle (2.0,2.05);
+    \foreach \i/\x/\y in {5/0.35/0.35,6/1.05/0.35} \node[cl, minimum width=0.36cm, minimum height=0.26cm] (g\i) at (\x,\y) {};
+    \draw[caq, line width=0.9pt] (g5)--(g6);
+    \draw[dashed, black!55, rounded corners=4pt] (0.05,0.1) rectangle (1.35,0.6);
+    \node[cl, minimum width=0.36cm, minimum height=0.26cm] at (1.75,0.35) {};
+    \draw[dashed, black!55, rounded corners=4pt] (1.5,0.1) rectangle (2.0,0.6);
+    \node[nho] at (1.0,-0.2) {2,898 clips $\to$ 607 groups};
+  \end{scope}
+  \draw[black!25] (7.6,-0.35) -- (7.6,2.5);
+  % buoc 3
+  \node[ghi, anchor=west] at (7.75,2.35) {\textbf{Step 3.} Assign to 5 folds};
+  \begin{scope}[xshift=7.85cm]
+    \foreach \k/\n in {0/637,1/522,2/637,3/580,4/522} {
+      \draw[black!55, rounded corners=2pt, fill=white] (\k*0.84,0.1) rectangle (\k*0.84+0.74,2.0);
+      \node[nho] at (\k*0.84+0.37,-0.12) {\n};
+      \node[nho] at (\k*0.84+0.37,1.84) {Fold \the\numexpr\k+1\relax};
+    }
+    \fill[cbl!55] (0.1,0.2) rectangle (0.64,1.6);
+    \fill[cbl!25] (0.94,0.2) rectangle (1.48,0.65); \fill[cbl!45] (0.94,0.7) rectangle (1.48,1.0); \fill[cbl!65] (0.94,1.05) rectangle (1.48,1.4);
+    \fill[cbl!45] (1.78,0.2) rectangle (2.32,0.6); \fill[cbl!20] (1.78,0.65) rectangle (2.32,1.15); \fill[cbl!60] (1.78,1.2) rectangle (2.32,1.6);
+    \fill[cbl!30] (2.62,0.2) rectangle (3.16,0.8); \fill[cbl!60] (2.62,0.85) rectangle (3.16,1.2); \fill[cbl!40] (2.62,1.25) rectangle (3.16,1.5);
+    \fill[cbl!60] (3.46,0.2) rectangle (4.0,0.55); \fill[cbl!30] (3.46,0.6) rectangle (4.0,1.05); \fill[cbl!50] (3.46,1.1) rectangle (4.0,1.4);
+  \end{scope}
+\end{tikzpicture}

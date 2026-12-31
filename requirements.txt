@@ -1,0 +1,5 @@
+numpy>=2.5
+scikit-learn==1.9.1
+opencv-python>=5.0      # bước 2: đọc ảnh
+torch==2.14.1            # bước 3: bản CUDA phù hợp với GPU, xem pytorch.org
+einops==0.8.2            # bước 3
