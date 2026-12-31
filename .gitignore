@@ -2,6 +2,7 @@
 data/
 cache/
 weights/
+weights_*.zip
 
 # Python
 __pycache__/

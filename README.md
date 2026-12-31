@@ -5,6 +5,7 @@ Nhóm: Nguyễn Trọng Tiến, Lê Tiến Bình, Hoàng Minh Anh, Trần Nguyê
 
 - **Báo cáo:** [tiếng Việt](report/report_vi.pdf) · [tiếng Anh](report/report_en.pdf)
 - **Kết quả đầy đủ:** [results/summary.md](results/summary.md)
+- **Trọng số đã huấn luyện:** [Releases, bản v1.0](https://github.com/nttien255/SC102-Driver-Emotion-Behavior/releases/tag/v1.0)
 
 ## Bài toán
 
@@ -71,6 +72,23 @@ python scripts/5_evaluate.py
 
 Lệnh chạy dưới một phút, ghi `results/summary.md` và `results/summary.json`. Phần đầu của `summary.md` là Bảng 7, 8, 10 và 11 của báo cáo, cùng thứ tự dòng.
 
+## Chạy mô hình đã huấn luyện (không cần GPU)
+
+Trọng số của các mô hình trên VG-4cam nằm trong file `weights_VG-4cam.zip` (375 MB) ở [Releases](https://github.com/nttien255/SC102-Driver-Emotion-Behavior/releases/tag/v1.0), đúng những lần huấn luyện cho ra số trong báo cáo. Giải nén ở thư mục gốc của repo để có `weights/VG-4cam/`. Ngoài ra cần dữ liệu AIDE và biến môi trường `AIDE_ROOT` (xem mục "Chạy lại từ đầu").
+
+```
+pip install -r requirements.txt
+python scripts/6_predict.py --clip 690 1141     # cảm xúc và hành vi của hai clip
+python scripts/6_predict.py --check             # dự đoán lại mọi clip kiểm tra, so với predictions/ (cần bước 1)
+```
+
+| File trong `weights/VG-4cam/` | Mô hình | Số file |
+| --- | --- | ---: |
+| `TriSkel-HGB_*`, `TriSkel-LR_*`, `UbH-GCN-MT_*` | ba thành phần của TriSkel | 10 + 10 + 30 |
+| `UbH-GCN_*`, `HGB_*`, `LR_*` | baseline | 30 + 10 + 10 |
+
+Mỗi nhiệm vụ có một file cho mỗi vòng (`fold0` là Vòng 1 trong báo cáo); mạng đồ thị có thêm ba lần chạy (`seed1`–`seed3`). RF không có file, huấn luyện lại bằng bước 4.
+
 ## Chạy lại từ đầu
 
 1. Cài các gói: `pip install -r requirements.txt`. Mạng đồ thị cần GPU NVIDIA (đã chạy trên RTX 3050 Laptop 4 GB); các bước khác chỉ cần CPU.
@@ -88,7 +106,7 @@ Lệnh chạy dưới một phút, ghi `results/summary.md` và `results/summary
 
 Bước 3 lặp lại với `--model UbH-GCN` để có baseline, và với từng cách chia. Bước 3 và 4 ghi đè xác suất trong `predictions/` và lưu trọng số vào `weights/`; thêm `--out` và `--weights` để ghi ra chỗ khác.
 
-Bước 6 cần `weights/`. Thư mục này nặng khoảng 358 MB nên không nằm trong repo; chạy bước 3 và 4 để tạo lại. `python scripts/6_predict.py --check` dự đoán lại mọi clip kiểm tra và so với `predictions/`.
+Bước 6 dùng trọng số vừa huấn luyện ở bước 3 và 4, hoặc trọng số tải từ Releases.
 
 ## Bốn cách chia dữ liệu
 
