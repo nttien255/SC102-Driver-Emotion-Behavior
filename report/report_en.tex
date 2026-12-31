@@ -9,8 +9,8 @@
 
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
-\usepackage{booktabs,array,tabularx}
-\IfFileExists{placeins.sty}{\usepackage{placeins}}{\makeatletter\newcommand{\FloatBarrier}{\ifx\@deferlist\@empty\else\clearpage\fi}\makeatother}
+\usepackage{booktabs,array,tabularx,multirow}
+\usepackage{placeins}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,calc,decorations.pathreplacing,positioning,fit,backgrounds}
 \usepackage{xcolor}
@@ -105,7 +105,7 @@ With a few thousand samples, classical classifiers on engineered features remain
 Multi-task learning~\cite{caruana1997} shares representations across related tasks to regularize small datasets, though negative transfer can arise when tasks compete for capacity inside the same backbone.
 
 \paragraph{Learning under class imbalance.}
-Standard cross-entropy pushes decision boundaries toward majority classes. Balanced Logit Variation (BLV)~\cite{wang2023blv} adds rarity-scaled noise to logits during training to widen tail-class representation regions. After training, logit adjustment~\cite{menon2021} shifts the logit of class $k$ by $-\tau\log\pi_k$ (where $\pi_k$ is the frequency of class $k$ in the training set and $\tau > 0$ is the adjustment strength; equivalently, predicted probabilities are divided by $\pi_k^\tau$), which is Fisher consistent for minimizing balanced error when predicted probabilities are calibrated.
+Standard cross-entropy pushes decision boundaries toward majority classes. Balanced Logit Variation (BLV)~\cite{wang2023blv} adds rarity-scaled noise to logits during training to widen tail-class representation regions. After training, logit adjustment~\cite{menon2021} shifts logits by $-\tau\log\pi_k$ (equivalently dividing probabilities by $\pi_k^\tau$), which is Fisher consistent for minimizing balanced error when predicted probabilities are calibrated.
 
 \paragraph{Clustered inference and preregistration.}
 When observations belong to groups, cluster bootstrap~\cite{fieldwelsh2007} resamples entire video groups rather than individual clips to avoid artificially narrow confidence intervals. Preregistering evaluation criteria~\cite{nosek2018} distinguishes primary hypotheses from exploratory follow-up analyses.
@@ -242,7 +242,7 @@ Across visible frames, each clip is summarized into 196 basic features plus 48 g
 \centering\scriptsize
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.12}
-\caption{Complete 244-dimensional tabular skeleton feature set (196 basic + 48 hand--head). SD: standard deviation; p90: 90th percentile; mean $|\Delta|$: mean absolute change between consecutive frames.}
+\caption{Complete 244-dimensional tabular skeleton feature set (196 basic + 48 hand--head). SD: standard deviation; p90: 90th percentile.}
 \label{tab:dactrung}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.26\linewidth}>{\raggedright\arraybackslash}X r@{}}
 \toprule
@@ -262,7 +262,7 @@ Shoulder tilt \& speeds & Shoulder tilt (mean, SD) and speeds of head, neck, and
 
 \subsection{Component Model Mechanisms and Video-Group Class Weighting}\label{sec:mohinh}
 
-The three component models rely on complementary inductive biases (Fig.~\ref{fig:bamohinh}) and output class probabilities $p_k(\mathbf{x})$ over $K$ classes ($K = 5$ emotion, $K = 7$ behavior). They build on three established model families (logistic regression, gradient-boosted trees, and the UbH-GCN graph network with the BLV loss), whereas the video-group $\times$ class sample weighting and the two-head multi-task extension in UbH-GCN-MT are our own additions; Table~\ref{tab:saikhac} details what is inherited and what is changed. To prevent one long highway recording from dominating short clips when fitting LR and HGB, each training clip $i$ belonging to video group $g_i$ and class $y_i$ receives sample weight
+The three component models rely on complementary inductive biases (Fig.~\ref{fig:bamohinh}) and output class probabilities $p_k(\mathbf{x})$ over $K$ classes ($K = 5$ emotion, $K = 7$ behavior). To prevent one long highway recording from dominating short clips when fitting LR and HGB, each training clip $i$ belonging to video group $g_i$ and class $y_i$ receives sample weight
 \begin{equation}\label{eq:weight}
 w_i = \frac{1}{\max(n_{g_i, y_i},\, 10)}, \qquad \tilde{w}_i = \frac{w_i}{\frac{1}{N_{\text{tr}}}\sum_{j=1}^{N_{\text{tr}}} w_j},
 \end{equation}
@@ -294,7 +294,7 @@ The backbone preserves UbH-GCN~\cite{ubhgcn2024} (built on the ST-GCN spatio-tem
     \end{aligned}
     \end{equation}
     where $\|$ denotes channel concatenation and $\mathbf{R}$ is the residual shortcut (accumulated sequentially over $\ell$ to save GPU memory, mathematically identical to the official layer). Temporal modeling (\texttt{MultiScale\_TemporalConv}) concatenates four parallel branches: two dilated $5\times 1$ convolutions (\texttt{dilation} = 1, 2), one $3\times 1$ max-pool branch, and one $1\times 1$ branch. Global average pooling over $(T, V)$ and \texttt{Dropout(0.25)} follow block 10.
-    \item \emph{Multi-task head~\cite{caruana1997} and BLV loss~\cite{wang2023blv}:} UbH-GCN-MT attaches a second linear head to the shared backbone and optimizes the unweighted sum $\mathcal{L} = \mathcal{L}_{\text{BLV}}^{\text{emo}} + \mathcal{L}_{\text{BLV}}^{\text{beh}}$ (emo: emotion; beh: behavior). During training, BLV adds positive rarity-scaled noise to each class logit before softmax cross-entropy:
+    \item \emph{Multi-task head~\cite{caruana1997} and BLV loss~\cite{wang2023blv}:} UbH-GCN-MT attaches a second linear head to the shared backbone and optimizes the unweighted sum $\mathcal{L} = \mathcal{L}_{\text{BLV}}^{\text{emo}} + \mathcal{L}_{\text{BLV}}^{\text{beh}}$. During training, BLV adds positive rarity-scaled noise to each class logit before softmax cross-entropy:
     \begin{equation}\label{eq:blv}
     \begin{aligned}
     \tilde{z}_k &= z_k + |\delta_{k,\text{clip}}|\,\frac{c_k}{\max_j c_j}, \qquad c_k = \log\!\left(\frac{N_{\text{tr}}}{n_k}\right), \\
@@ -369,7 +369,7 @@ BLV~\cite{wang2023blv} & Rarity-scaled logit noise $c_k/\max_j c_j$, disabled at
 Logit Adjustment~\cite{menon2021} & Post-hoc adjustment at $\tau = 1$, equivalent to subtracting $\log\pi_k$ in log-probability space ($\varepsilon = 10^{-9}$). & Renormalizes $q_k^m$ to sum to 1 before equal averaging of 3 models; uses $\tilde{w}_i$-weighted $\pi_k$ for HGB/LR; stacks atop BLV-trained UbH-GCN-MT without temperature scaling. \\
 HGB / LightGBM~\cite{friedman2001gbm,ke2017lightgbm} & Additive multiclass boosting (100 trees, $\nu=0.1$, 31 leaves); histogram binning and missing-value splits. & Uses scikit-learn's \texttt{HistGradientBoostingClassifier}~\cite{pedregosa2011sklearn}, not LightGBM (no GOSS/EFB). \\
 LR / RF~\cite{cox1958,breiman2001rf} & L2-regularized logistic model; 500-tree random forest. & Multinomial softmax LR with median imputation and z-scoring; unstandardized RF with \texttt{balanced\_subsample}. \\
-MediaPipe~\cite{lugaresi2019mediapipe} & Perception-pipeline framework (auxiliary face trial only). & The 2019 paper describes the framework; 57 facial descriptors per frame (52 blendshapes, two eye-openness scores, one mouth-openness score, and two head angles) come from the \emph{Face Landmarker} module built on it. \\
+MediaPipe~\cite{lugaresi2019mediapipe} & Perception-pipeline framework (auxiliary face trial only). & The 2019 paper describes the framework; 52 blendshapes and head angles come from its \emph{Face Landmarker} module. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -400,7 +400,7 @@ R_k = \frac{\text{TP}_k}{\text{TP}_k+\text{FN}_k},\;
 \text{F1}_k = \frac{2P_k R_k}{P_k+R_k},\;
 \text{macro-F1} = \frac{1}{K}\!\sum_{k=1}^{K}\text{F1}_k,
 \end{equation}
-where $P_k$ is \emph{precision}, $R_k$ is \emph{recall}, and $\text{TP}_k, \text{FP}_k, \text{FN}_k$ denote true positives, false positives, and false negatives for class $k$ (setting $\text{F1}_k = 0$ if $2\text{TP}_k + \text{FP}_k + \text{FN}_k = 0$). Accuracy is secondary because predicting only \emph{Peace} yields 59.6\% Accuracy but 14.9 macro-F1 (only \emph{Normal Driving}: 43.0\% Accuracy, 8.6 macro-F1). Every difference carries a 95\% confidence interval (CI) via \textbf{video-group cluster bootstrap}~\cite{fieldwelsh2007}: confusion matrices are summed per video group ($G$ groups), $G$ groups are resampled with replacement jointly for both models using identical draw weights across 2,000 replicates, and $[2.5\%, 97.5\%]$ percentiles are reported.
+where $\text{TP}_k, \text{FP}_k, \text{FN}_k$ denote true positives, false positives, and false negatives for class $k$ (setting $\text{F1}_k = 0$ if $2\text{TP}_k + \text{FP}_k + \text{FN}_k = 0$). Accuracy is secondary because predicting only \emph{Peace} yields 59.6\% Accuracy but 14.9 macro-F1 (only \emph{Normal Driving}: 43.0\% Accuracy, 8.6 macro-F1). Every difference carries a 95\% confidence interval (CI) via \textbf{video-group cluster bootstrap}~\cite{fieldwelsh2007}: confusion matrices are summed per video group ($G$ groups), $G$ groups are resampled with replacement jointly for both models using identical draw weights across 2,000 replicates, and $[2.5\%, 97.5\%]$ percentiles are reported.
 
 \paragraph{Fair baselines.}
 Baselines include the majority-class predictor, LR, RF, and HGB on 196 basic features, and single-task UbH-GCN. Because TriSkel applies class-prior adjustment, we add \textbf{HGB + adjusted} (the same 196-D HGB divided by its training class prior at $\tau = 1$ via Eq.~(\ref{eq:ghep})) and likewise evaluate prior-adjusted UbH-GCN in Table~\ref{tab:sosanh}. Because LR, RF, and HGB require no \emph{val} set, they train on $\text{train} \cup \text{val}$ ($\approx 20\%$ more data than TriSkel's tabular components: 18.3--20.5\% across the three video-group splits and 21.5\% on Official).
@@ -452,19 +452,15 @@ Table~\ref{tab:chinh} and Fig.~\ref{fig:off_vg4} report results across all four 
 \cmidrule(lr){2-3}\cmidrule(lr){4-7}\cmidrule(lr){8-9}\cmidrule(l){10-11}
 \textbf{Model} & Emo & Beh & Emo & Acc & Beh & Acc & Emo & Beh & Emo & Beh \\
 \midrule
-\multicolumn{11}{@{}l}{\emph{Baselines}} \\
 Majority class & 14.9 & 8.3 & 14.9 & 59.6 & 8.6 & 43.0 & 14.9 & 8.6 & 14.9 & 8.6 \\
 LR (196-D) & 39.9 & 59.3 & 25.7 & 36.0 & 40.7 & 53.9 & 26.5 & 42.3 & 26.8 & 42.7 \\
 RF (196-D) & 56.3 & 57.3 & 21.9 & \textbf{60.7} & 40.0 & 65.6 & 23.3 & 40.3 & 23.8 & 40.0 \\
 HGB (196-D) & 58.9 & 58.9 & 25.6 & \underline{59.9} & 44.5 & \textbf{68.6} & 26.9 & 45.2 & 28.0 & 46.2 \\
-UbH-GCN (single-task) & 59.4 & 62.0 & 26.5 & 57.0 & 44.4 & 65.4 & 24.3 & 44.2 & 26.2 & 42.2 \\
-\midrule
-\multicolumn{11}{@{}l}{\emph{Prior-adjusted baseline (fair comparison)}} \\
 HGB + adjusted & \textbf{61.7} & 62.3 & 28.4 & 57.0 & 47.4 & \underline{67.8} & \textbf{30.3} & \underline{48.6} & \underline{31.7} & 47.5 \\
-\midrule
-\multicolumn{11}{@{}l}{\emph{Our variant and ensembles}} \\
+UbH-GCN (single-task) & 59.4 & 62.0 & 26.5 & 57.0 & 44.4 & 65.4 & 24.3 & 44.2 & 26.2 & 42.2 \\
 UbH-GCN-MT (multi-task) & 61.0 & 62.9 & 25.1 & 58.7 & 42.2 & 62.6 & 24.7 & 42.3 & 27.3 & 43.8 \\
 TriSkel w/o GCN (CPU) & 58.0 & \underline{65.9} & \underline{30.3} & 55.9 & \underline{49.5} & 67.0 & 27.5 & 47.0 & 31.1 & \underline{48.2} \\
+\midrule
 \textbf{TriSkel (full)} & \underline{61.6} & \textbf{69.0} & \textbf{30.8} & 56.4 & \textbf{50.1} & 67.3 & \underline{28.2} & \textbf{49.0} & \textbf{31.8} & \textbf{49.2} \\
 \bottomrule
 \end{tabular}
@@ -473,7 +469,7 @@ TriSkel w/o GCN (CPU) & 58.0 & \underline{65.9} & \underline{30.3} & 55.9 & \und
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\textwidth]{figures/en/official_vs_vg4.pdf}
-\caption{Macro-F1 comparison across eight models between Official (hollow circles, video-leaked) and VG-4cam (filled circles, no detected leakage). The dashed ``Floor'' line marks always predicting the majority class (14.9\% emotion, 8.6\% behavior on VG-4cam, 8.3\% on Official). LR, RF, HGB, and UbH-GCN are baselines; HGB + adjusted is the fair-comparison baseline; UbH-GCN-MT and the two TriSkel versions are our models. All model families drop sharply on unseen segments; LR drops less on emotion because its starting score is lower.}
+\caption{Macro-F1 comparison across eight models between Official (hollow circles, video-leaked) and VG-4cam (filled circles, no detected leakage). The dashed ``Floor'' line marks always predicting the majority class (14.9\% emotion, 8.6\% behavior on VG-4cam, 8.3\% on Official). All model families drop sharply on unseen segments; LR drops less on emotion because its starting score is lower.}
 \label{fig:off_vg4}
 \end{figure}
 
