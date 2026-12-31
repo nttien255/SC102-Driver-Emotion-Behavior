@@ -2,7 +2,7 @@
 
 Điểm là trung bình ba lần chạy, tính trên mọi clip kiểm tra gộp lại. Khoảng tin cậy 95%: bootstrap theo nhóm video.
 
-## Bảng 7. macro-F1 trên bốn cách chia, Accuracy trên VG-4cam
+## Bảng 8. macro-F1 trên bốn cách chia, Accuracy trên VG-4cam
 
 CX: cảm xúc; HV: hành vi.
 
@@ -18,7 +18,7 @@ CX: cảm xúc; HV: hành vi.
 | TriSkel bỏ GCN (CPU) | 58,0 | 65,9 | 30,3 | 49,5 | 27,5 | 47,0 | 31,1 | 48,2 | 55,9 | 67,0 |
 | TriSkel (đầy đủ) | 61,6 | 69,0 | 30,8 | 50,1 | 28,2 | 49,0 | 31,8 | 49,2 | 56,4 | 67,3 |
 
-## Bảng 8. Chênh lệch macro-F1 [khoảng tin cậy 95%]
+## Bảng 9. Chênh lệch macro-F1 [khoảng tin cậy 95%]
 
 HGB 196 + hiệu chỉnh là mốc "HGB + hiệu chỉnh" của báo cáo.
 
@@ -44,7 +44,7 @@ HGB 196 + hiệu chỉnh là mốc "HGB + hiệu chỉnh" của báo cáo.
 | UbH-GCN − HGB | +0,9 [−2,7; +4,2] | −2,6 [−5,4; −0,1] | −1,8 [−6,1; +2,8] |
 | UbH-GCN-MT − UbH-GCN | −1,4 [−3,7; +1,2] | +0,4 [−1,4; +2,4] | +1,1 [−0,7; +2,9] |
 
-## Bảng 10. F1 từng lớp trên VG-4cam
+## Bảng 11. F1 từng lớp trên VG-4cam
 
 | Cảm xúc | HGB | HGB + hiệu chỉnh | UbH-GCN | TriSkel |
 | --- | ---: | ---: | ---: | ---: |
@@ -64,7 +64,7 @@ HGB 196 + hiệu chỉnh là mốc "HGB + hiệu chỉnh" của báo cáo.
 | Smoking | 37,6 | 39,0 | 37,6 | 43,9 |
 | Dozing Off | 0,0 | 8,3 | 5,1 | 12,8 |
 
-## Bảng 11. Phân tích thành phần (macro-F1)
+## Bảng 12. Phân tích thành phần (macro-F1)
 
 | Cấu hình | VG-4cam CX | VG-4cam HV | VG-2cam CX | VG-2cam HV | VG-2cam-93 CX | VG-2cam-93 HV |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

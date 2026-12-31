@@ -19,13 +19,13 @@ FUSED = ("TriSkel", "TriSkel, bỏ hiệu chỉnh", "TriSkel, bỏ UbH-GCN-MT", 
          "HGB 196 + hiệu chỉnh", "UbH-GCN + hiệu chỉnh", "3×UbH-GCN + hiệu chỉnh")
 VIDEO_SPLITS = C.SPLIT_NAMES[1:]
 # các dòng của từng bảng: (tên trong báo cáo, tên mô hình ở đây)
-TABLE7 = [("Lớp đông nhất",) * 2, ("LR (196 chiều)", "LR"), ("RF (196 chiều)", "RF"), ("HGB (196 chiều)", "HGB"),
+TABLE8 = [("Lớp đông nhất",) * 2, ("LR (196 chiều)", "LR"), ("RF (196 chiều)", "RF"), ("HGB (196 chiều)", "HGB"),
           ("UbH-GCN (đơn nhiệm)", "UbH-GCN"), ("HGB + hiệu chỉnh", "HGB 196 + hiệu chỉnh"), ("UbH-GCN-MT (đa nhiệm)", "UbH-GCN-MT"),
           ("TriSkel bỏ GCN (CPU)", "TriSkel, bỏ UbH-GCN-MT"), ("TriSkel (đầy đủ)", "TriSkel")]
-TABLE8 = [("TriSkel", "HGB"), ("TriSkel", "UbH-GCN"), ("TriSkel", "UbH-GCN + hiệu chỉnh"), ("TriSkel", "3×UbH-GCN + hiệu chỉnh"),
+TABLE9 = [("TriSkel", "HGB"), ("TriSkel", "UbH-GCN"), ("TriSkel", "UbH-GCN + hiệu chỉnh"), ("TriSkel", "3×UbH-GCN + hiệu chỉnh"),
           ("TriSkel", "HGB 196 + hiệu chỉnh"), ("TriSkel", "TriSkel, bỏ UbH-GCN-MT"), ("UbH-GCN", "HGB"), ("UbH-GCN-MT", "UbH-GCN")]
-TABLE10 = [("HGB", "HGB"), ("HGB + hiệu chỉnh", "HGB 196 + hiệu chỉnh"), ("UbH-GCN", "UbH-GCN"), ("TriSkel", "TriSkel")]
-TABLE11 = [("HGB, 196 đặc trưng", "HGB"), ("HGB, 196 đặc trưng, hiệu chỉnh", "HGB 196 + hiệu chỉnh"),
+TABLE11 = [("HGB", "HGB"), ("HGB + hiệu chỉnh", "HGB 196 + hiệu chỉnh"), ("UbH-GCN", "UbH-GCN"), ("TriSkel", "TriSkel")]
+TABLE12 = [("HGB, 196 đặc trưng", "HGB"), ("HGB, 196 đặc trưng, hiệu chỉnh", "HGB 196 + hiệu chỉnh"),
            ("HGB, 244 đặc trưng, trọng số, hiệu chỉnh", "HGB 244 + hiệu chỉnh"), ("UbH-GCN-MT", "UbH-GCN-MT"),
            ("UbH-GCN-MT, hiệu chỉnh", "UbH-GCN-MT + hiệu chỉnh"), ("TriSkel bỏ hiệu chỉnh", "TriSkel, bỏ hiệu chỉnh"),
            ("TriSkel bỏ mạng đồ thị (chỉ CPU)", "TriSkel, bỏ UbH-GCN-MT"), ("TriSkel (đầy đủ)", "TriSkel")]
@@ -63,7 +63,7 @@ def answers(split, task):
 
 
 def evaluate(split, task):
-    """→ điểm của mọi mô hình và chênh lệch kèm khoảng tin cậy của các phép so ở Bảng 8."""
+    """→ điểm của mọi mô hình và chênh lệch kèm khoảng tin cậy của các phép so ở Bảng 9."""
     K = len(C.CLASSES[task])
     pred, test, group = answers(split, task)
     y = Y[task][test]
@@ -72,7 +72,7 @@ def evaluate(split, task):
         s = [scores(y, p, K) for p in runs]
         models[m] = dict({k: float(np.mean([x[k] for x in s])) for k in ("macro_f1", "accuracy", "weighted_f1")},
                          per_class=np.mean([x["per_class"] for x in s], 0).round(4).tolist(), runs=[float(x["macro_f1"]) for x in s])
-    for a, b in TABLE8:
+    for a, b in TABLE9:
         if b in pred:
             pa, pb = pred[a], pred[b]
             n = max(len(pa), len(pb))
@@ -91,21 +91,21 @@ def report_tables(res):
     f1 = lambda sp, t, m: num(res[sp][t]["models"][m]["macro_f1"])  # noqa: E731
     acc = lambda t, m: num(res["VG-4cam"][t]["models"][m]["accuracy"])  # noqa: E731
     pairs = lambda splits: [f"{sp} {n}" for sp in splits for n in ("CX", "HV")]  # noqa: E731
-    L = ["## Bảng 7. macro-F1 trên bốn cách chia, Accuracy trên VG-4cam", "", "CX: cảm xúc; HV: hành vi.", "",
+    L = ["## Bảng 8. macro-F1 trên bốn cách chia, Accuracy trên VG-4cam", "", "CX: cảm xúc; HV: hành vi.", "",
          *table(["Mô hình", *pairs(C.SPLIT_NAMES), "VG-4cam Acc CX", "VG-4cam Acc HV"],
-                [[n, *(f1(sp, t, m) for sp in C.SPLIT_NAMES for t in C.TASKS), *(acc(t, m) for t in C.TASKS)] for n, m in TABLE7]),
-         "## Bảng 8. Chênh lệch macro-F1 [khoảng tin cậy 95%]", "", "HGB 196 + hiệu chỉnh là mốc \"HGB + hiệu chỉnh\" của báo cáo.", ""]
+                [[n, *(f1(sp, t, m) for sp in C.SPLIT_NAMES for t in C.TASKS), *(acc(t, m) for t in C.TASKS)] for n, m in TABLE8]),
+         "## Bảng 9. Chênh lệch macro-F1 [khoảng tin cậy 95%]", "", "HGB 196 + hiệu chỉnh là mốc \"HGB + hiệu chỉnh\" của báo cáo.", ""]
     for t in reversed(C.TASKS):
         cell = lambda c: f"{num(c['delta'], '+')} [{num(c['ci'][0], '+')}; {num(c['ci'][1], '+')}]"  # noqa: E731
         L += table([TASK_NAME[t], *VIDEO_SPLITS],
                    [[f"{a} − {f'({b})' if '+' in b or ',' in b else b}", *(cell(res[sp][t]["comparisons"][f"{a} − {b}"]) for sp in VIDEO_SPLITS)]
-                    for a, b in TABLE8])
-    L += ["## Bảng 10. F1 từng lớp trên VG-4cam", ""]
+                    for a, b in TABLE9])
+    L += ["## Bảng 11. F1 từng lớp trên VG-4cam", ""]
     for t in C.TASKS:
-        L += table([TASK_NAME[t], *(n for n, _ in TABLE10)],
-                   [[c, *(num(res["VG-4cam"][t]["models"][m]["per_class"][i]) for _, m in TABLE10)] for i, c in enumerate(C.CLASSES[t])])
-    return L + ["## Bảng 11. Phân tích thành phần (macro-F1)", "",
-                *table(["Cấu hình", *pairs(VIDEO_SPLITS)], [[n, *(f1(sp, t, m) for sp in VIDEO_SPLITS for t in C.TASKS)] for n, m in TABLE11])]
+        L += table([TASK_NAME[t], *(n for n, _ in TABLE11)],
+                   [[c, *(num(res["VG-4cam"][t]["models"][m]["per_class"][i]) for _, m in TABLE11)] for i, c in enumerate(C.CLASSES[t])])
+    return L + ["## Bảng 12. Phân tích thành phần (macro-F1)", "",
+                *table(["Cấu hình", *pairs(VIDEO_SPLITS)], [[n, *(f1(sp, t, m) for sp in VIDEO_SPLITS for t in C.TASKS)] for n, m in TABLE12])]
 
 
 def details(split, task, r):

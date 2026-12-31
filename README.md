@@ -3,7 +3,7 @@
 Báo cáo cuối kỳ và mã nguồn, môn SC102 – Phương pháp nghiên cứu khoa học.
 Nhóm: Nguyễn Trọng Tiến, Lê Tiến Bình, Hoàng Minh Anh, Trần Nguyên Khánh.
 
-- **Báo cáo:** [tiếng Việt](report/report_vi.pdf) · [tiếng Anh](report/report_en.pdf)
+- **Báo cáo:** [PDF (tiếng Anh)](report/final_report.pdf)
 - **Slide:** [PDF](slides/slides_vi.pdf) · [PowerPoint](slides/slides_vi.pptx)
 - **Kết quả đầy đủ:** [results/summary.md](results/summary.md)
 - **Trọng số đã huấn luyện:** [Releases, bản v1.0](https://github.com/nttien255/SC102-Driver-Emotion-Behavior/releases/tag/v1.0)
@@ -42,7 +42,7 @@ macro-F1 (%):
 ## Cấu trúc
 
 ```
-report/             báo cáo (PDF và LaTeX, tiếng Việt và tiếng Anh)
+report/             báo cáo cuối kỳ (final_report.pdf và mã nguồn LaTeX, tiếng Anh)
 slides/             slide trình bày (PowerPoint và PDF)
 triskel/            thư viện
   config.py           đường dẫn, tên lớp, tên cách chia
@@ -60,8 +60,6 @@ predictions/        xác suất của từng mô hình trên từng cách chia (
 results/            bảng kết quả, sinh bởi scripts/5_evaluate.py
 third_party/UbH-GCN mã gốc của mạng UbH-GCN, giấy phép MIT
 ```
-
-Báo cáo gọi thư mục mã nguồn là `submission/`; trong repo này đó là thư mục gốc.
 
 ## Chạy mã nguồn
 
@@ -93,7 +91,7 @@ pip install numpy scikit-learn
 python scripts/5_evaluate.py
 ```
 
-Lệnh chạy dưới một phút, ghi `results/summary.md` và `results/summary.json`. Phần đầu của `summary.md` là Bảng 7, 8, 10 và 11 của báo cáo, cùng thứ tự dòng.
+Lệnh chạy dưới một phút, ghi `results/summary.md` và `results/summary.json`. Phần đầu của `summary.md` là Bảng 8, 9, 11 và 12 của báo cáo, cùng thứ tự dòng.
 
 ### Tải dữ liệu AIDE (cho B và C)
 
@@ -176,13 +174,13 @@ Mạng đồ thị cần GPU NVIDIA (đã chạy trên RTX 3050 Laptop 4 GB). C�
 
 ## Biên dịch báo cáo
 
-Trong thư mục `report/`, thay `report_vi` bằng `report_en` để có bản tiếng Anh:
+Trong thư mục `report/`:
 
 ```
-xelatex report_vi
-bibtex report_vi
-xelatex report_vi
-xelatex report_vi
+xelatex final_report
+bibtex final_report
+xelatex final_report
+xelatex final_report
 ```
 
 Cần các font Times New Roman, Arial và Consolas.

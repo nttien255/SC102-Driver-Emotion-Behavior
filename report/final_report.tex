@@ -1,5 +1,6 @@
-% Final report (English edition), Springer LNCS format
-% Build: xelatex report_en -> bibtex report_en -> xelatex -> xelatex
+% Final report in Springer LNCS format (English edition: report_30_01_v6_en)
+% Faithful translation of report_30_01_v6.tex, with full math/table/number audit verified.
+% Build: xelatex report_30_01_v6_en -> bibtex report_30_01_v6_en -> xelatex -> xelatex
 \documentclass{llncs}
 
 \usepackage{fontspec}
@@ -45,7 +46,12 @@ Driver-monitoring benchmarks commonly split short video clips at random, placing
 \section{Introduction}
 % =========================================================================
 
-\subsection{Problem Formulation}
+\subsection{Motivation and Problem Formulation}
+
+\paragraph{Background and motivation.}
+According to statistics summarized in the AIDE paper~\cite{aide2023}, road traffic crashes cause approximately 1.35 million deaths worldwide each year, and nearly one-fifth involve driver distraction or negative emotion (such as phone use, looking around, dozing off, anger, or fatigue). As assisted driving moves from Level~2 toward Level~3, in-cabin driver monitoring systems (DMS) must detect both behavior and emotional state in time to adapt warnings appropriately.
+
+Compared with indirect steering cues or close-up facial video, upper-body skeleton representations store only joint coordinates, keeping data compact, avoiding facial identity storage, and reducing dependence on frontal camera angles~\cite{ubhgcn2024}. We initially examined whether a lightweight skeleton-only recognizer could perform well on the naturalistic AIDE dataset~\cite{aide2023}, starting by reproducing the published UbH-GCN skeleton baseline. Inspecting the data revealed a factor stronger than architecture choice: random clip-level splitting leaves most test clips sharing a source video with the training set, echoing leakage patterns documented across applied machine learning~\cite{saeb2017,kapoor2023}. This study therefore focuses first on building a video-group split to measure generalization on unseen segments, and then on testing which techniques genuinely improve rare-class recognition under severe class imbalance.
 
 \paragraph{Definition.}
 The input is a short driving clip of roughly 3 seconds ($T = 45$ frames at 15 FPS) recorded inside the cabin and represented by a Halpe-136 skeleton~\cite{alphapose2022}: each frame contains 136 keypoints (20 body, 6 foot, 68 face, and 42 hand keypoints) with image coordinates $(x, y)$ and detection confidence. The output consists of two clip-level classification labels (Fig.~\ref{fig:baitoan}):
@@ -55,15 +61,15 @@ The input is a short driving clip of roughly 3 seconds ($T = 45$ frames at 15 FP
 \end{itemize}
 Models are evaluated on \emph{unseen video segments}: on the primary split VG-4cam, no test clip is detected to share a source video or a near-duplicate scene with any clip used for training or epoch selection.
 
-\begin{figure}[!t]
+\begin{figure}[!h]
 \centering
 \resizebox{\textwidth}{!}{\input{figures/en/baitoan}}
 \caption{Input and output formulation for driver emotion and behavior recognition from Halpe-136 skeletons. The skeleton comes from a real AIDE clip, with true labels shown in bold.}
 \label{fig:baitoan}
 \end{figure}
 
-\paragraph{Applications and challenges.}
-Advanced driver assistance systems (ADAS) require timely recognition of phone use, fatigue, and dozing off to adapt warnings. Skeleton representations are lightweight and avoid storing facial images. However, the task poses three difficulties: (i)~severe class imbalance (\emph{Peace} accounts for 59.6\% of clips, whereas \emph{Dozing Off} has only 31 clips, or 1.1\%); (ii)~an oblique side-mounted cabin camera that frequently occludes or degrades eye and mouth landmarks; and (iii)~long recordings segmented into short clips without published source-video or driver identifiers.
+\paragraph{Challenges on AIDE.}
+The task presents three main challenges: (i)~severe class imbalance (\emph{Peace} accounts for 59.6\% of clips, whereas \emph{Dozing Off} has only 31 clips, or 1.1\%); (ii)~an oblique side-mounted cabin camera that frequently occludes or degrades eye and mouth landmarks; and (iii)~long recordings segmented into short clips without published source-video or driver identifiers.
 
 \paragraph{Scope.}
 All experiments use the AIDE dataset~\cite{aide2023}. The proposed system relies solely on skeletons and excludes raw RGB frames. Conclusions apply to \emph{unseen video segments}. Because AIDE does not release driver identities and this study does not group clips by driver, we make no claim for \emph{unseen drivers}.
@@ -105,7 +111,7 @@ With a few thousand samples, classical classifiers on engineered features remain
 Multi-task learning~\cite{caruana1997} shares representations across related tasks to regularize small datasets, though negative transfer can arise when tasks compete for capacity inside the same backbone.
 
 \paragraph{Learning under class imbalance.}
-Standard cross-entropy pushes decision boundaries toward majority classes. Balanced Logit Variation (BLV)~\cite{wang2023blv} adds rarity-scaled noise to logits during training to widen tail-class representation regions. After training, logit adjustment~\cite{menon2021} shifts logits by $-\tau\log\pi_k$ (equivalently dividing probabilities by $\pi_k^\tau$), which is Fisher consistent for minimizing balanced error when predicted probabilities are calibrated.
+Standard cross-entropy pushes decision boundaries toward majority classes. Balanced Logit Variation (BLV)~\cite{wang2023blv} adds rarity-scaled noise to logits during training to widen tail-class representation regions. After training, logit adjustment~\cite{menon2021} shifts the logit of class $k$ by $-\tau\log\pi_k$ (where $\pi_k$ is the training frequency of class $k$ and $\tau > 0$ is the adjustment strength, equivalently dividing predicted probabilities by $\pi_k^\tau$), which is Fisher consistent for minimizing balanced error when predicted probabilities are calibrated.
 
 \paragraph{Clustered inference and preregistration.}
 When observations belong to groups, cluster bootstrap~\cite{fieldwelsh2007} resamples entire video groups rather than individual clips to avoid artificially narrow confidence intervals. Preregistering evaluation criteria~\cite{nosek2018} distinguishes primary hypotheses from exploratory follow-up analyses.
@@ -124,7 +130,7 @@ For each clip $A$ and camera view $c$, we sample three frames at indices $t \in 
 \begin{equation}\label{eq:cut}
 s_{\mathcal{V}}(A \to B) = \min_{c \in \mathcal{V}} \rho\!\left(I_{A,\text{last}}^{(c)},\, I_{B,\text{first}}^{(c)}\right),
 \end{equation}
-where $I_{A,\text{last}}^{(c)}$ is the last frame of clip $A$ and $I_{B,\text{first}}^{(c)}$ is the first frame of clip $B$. Taking the minimum forces \emph{every} camera in $\mathcal{V}$ to agree simultaneously (with intermediate scores rounded to \texttt{float16} as in the grouping code for exact reproducibility). To suppress false links at red lights, a boundary edge requires \emph{mutual best matching}: $B = \arg\max_{B'\neq A} s_{\mathcal{V}}(A \to B')$ and $A = \arg\max_{A'\neq B} s_{\mathcal{V}}(A' \to B)$. As a reference, two frames 1.5~s apart within the \emph{same} clip have median $\rho = 0.95$ in the in-car view and $0.905$ in the front view.
+where $I_{A,\text{last}}^{(c)}$ is the last frame of clip $A$ and $I_{B,\text{first}}^{(c)}$ is the first frame of clip $B$. Taking the minimum forces \emph{every} camera in $\mathcal{V}$ to agree simultaneously. To suppress false links at red lights, a boundary edge requires \emph{mutual best matching}: $B = \arg\max_{B'\neq A} s_{\mathcal{V}}(A \to B')$ and $A = \arg\max_{A'\neq B} s_{\mathcal{V}}(A' \to B)$. As a reference, two frames 1.5~s apart within the \emph{same} clip have median $\rho = 0.95$ in the in-car view and $0.905$ in the front view.
 
 To catch repeated scenes that are not strictly adjacent by one frame, we also compute a \emph{near-duplicate scene} score using the in-car and front views:
 \begin{equation}\label{eq:scene}
@@ -216,7 +222,7 @@ VG-2cam-93 & 765 & 163 & 0.0 / 4.8 & 10.8 & 2.2 & Reference \\
 
 \subsection{Dual-Stream Skeleton Representation}\label{sec:bieudien}
 
-Fig.~\ref{fig:tongquan} outlines TriSkel's architecture, and Fig.~\ref{fig:khungxuong} shows real skeletons from four AIDE behaviors. Visual separation concentrates in hand position relative to the head and in head pitch.
+Fig.~\ref{fig:tongquan} outlines TriSkel's architecture. On AIDE behaviors, pose separation concentrates in hand position relative to the head and in head pitch.
 
 \begin{figure}[!t]
 \centering
@@ -225,15 +231,8 @@ Fig.~\ref{fig:tongquan} outlines TriSkel's architecture, and Fig.~\ref{fig:khung
 \label{fig:tongquan}
 \end{figure}
 
-\begin{figure}[!t]
-\centering
-\includegraphics[width=0.92\textwidth]{figures/en/khungxuong.pdf}
-\caption{Real skeletons from four AIDE clips representing four behaviors. Slate-blue dots mark the 14 upper-body joints fed to the graph network. Orange dots mark hand landmarks used for hand--head features.}
-\label{fig:khungxuong}
-\end{figure}
-
 \paragraph{Hierarchical joint sequence (graph network).}
-Following UbH-GCN~\cite{ubhgcn2024}, we sample 16 evenly spaced frames from up to the first 45 frames (\texttt{np.linspace(0, len(k)-1, 16).astype(int)}) and keep 14 Halpe upper-body joints (0-based indices 0--10, 17, 18, and 19: nose, eyes, ears, shoulders, elbows, wrists, crown, neck, and mid-hip) with three channels $(x, y, \text{conf})$. Frames without a detected person are zero-filled, producing $\mathbf{X} \in \mathbb{R}^{3 \times 16 \times 14}$. \emph{Adaptation from the original UbH-GCN paper:} Section~3.1 of Wu et al.~\cite{ubhgcn2024} concatenates relative positions $r_i = x_i - x_c$ (centered at the spine) and builds a bone stream $l_i = x_i - x_{i_{\text{adj}}}$ for an equal four-model ensemble (joint/bone $\times$ nose/hip roots, reaching 77.50\% Accuracy). Our implementation uses only the \emph{single nose-rooted joint stream} $(x, y, \text{conf})$, matching the ``Nose--Joint'' single-stream entry in UbH-GCN's Supplementary Table~1 (72.74\% Accuracy, 71.13\% weighted-F1).
+Following UbH-GCN~\cite{ubhgcn2024}, we sample 16 evenly spaced frames from up to the first 45 frames and keep 14 Halpe upper-body joints (0-based indices 0--10, 17, 18, and 19: nose, eyes, ears, shoulders, elbows, wrists, crown, neck, and mid-hip) with three channels $(x, y, \text{conf})$. Frames without a detected person are zero-filled, producing $\mathbf{X} \in \mathbb{R}^{3 \times 16 \times 14}$. \emph{Adaptation from the original UbH-GCN paper:} Section~3.1 of Wu et al.~\cite{ubhgcn2024} concatenates relative positions $r_i = x_i - x_c$ (centered at the spine) and builds a bone stream $l_i = x_i - x_{i_{\text{adj}}}$ for an equal four-model ensemble (joint/bone $\times$ nose/hip roots, reaching 77.50\% Accuracy). Our implementation uses only the \emph{single nose-rooted joint stream} $(x, y, \text{conf})$, matching the ``Nose--Joint'' single-stream entry in UbH-GCN's Supplementary Table~1 (72.74\% Accuracy, 71.13\% weighted-F1).
 
 \paragraph{Tabular 244-D features (HGB and LR).}
 Across visible frames, each clip is summarized into 196 basic features plus 48 geometric hand--head features (Table~\ref{tab:dactrung}). Relative coordinates subtract the neck (joint 18) and divide by \emph{shoulder width} $\mathrm{sw}$, defined as the median Euclidean distance between left (joint 5) and right (joint 6) shoulders across visible frames (fallback $\mathrm{sw} = 100$~px if invalid or $\le 1$~px), reducing sensitivity to camera distance. For the 48 hand--head features, head center (6 joints: nose, eyes, ears, crown) and each hand center (wrist plus 21 finger points, 22 points total) are computed as \emph{confidence-weighted means} (reverting to unweighted means if total confidence is $\le 10^{-6}$). Eye and mouth landmarks are rarely used individually because the side-view camera causes severe occlusion: on $[0, 1]$, median confidence is \textbf{0.02} for mouth points (0.01 left ear, $\le 0.03$ hips) compared with \textbf{0.45} for the neck.
@@ -242,7 +241,7 @@ Across visible frames, each clip is summarized into 196 basic features plus 48 g
 \centering\scriptsize
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.12}
-\caption{Complete 244-dimensional tabular skeleton feature set (196 basic + 48 hand--head). SD: standard deviation; p90: 90th percentile.}
+\caption{Complete 244-dimensional tabular skeleton feature set (196 basic + 48 hand--head). SD: standard deviation; p90: 90th percentile; mean $|\Delta|$: mean absolute frame-to-frame change.}
 \label{tab:dactrung}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.26\linewidth}>{\raggedright\arraybackslash}X r@{}}
 \toprule
@@ -262,7 +261,7 @@ Shoulder tilt \& speeds & Shoulder tilt (mean, SD) and speeds of head, neck, and
 
 \subsection{Component Model Mechanisms and Video-Group Class Weighting}\label{sec:mohinh}
 
-The three component models rely on complementary inductive biases (Fig.~\ref{fig:bamohinh}) and output class probabilities $p_k(\mathbf{x})$ over $K$ classes ($K = 5$ emotion, $K = 7$ behavior). To prevent one long highway recording from dominating short clips when fitting LR and HGB, each training clip $i$ belonging to video group $g_i$ and class $y_i$ receives sample weight
+The three component models rely on complementary inductive biases (Table~\ref{tab:bamohinh}) and output class probabilities $p_k(\mathbf{x})$ over $K$ classes ($K = 5$ emotion, $K = 7$ behavior). They build on three established model families (logistic regression, gradient-boosted trees, and the UbH-GCN graph network with BLV loss), whereas the video-group $\times$ class sample weighting and the two-head multi-task extension in UbH-GCN-MT are our additions; Table~\ref{tab:saikhac} details every inherited and modified component. To prevent one long highway recording from dominating short clips when fitting LR and HGB, each training clip $i$ belonging to video group $g_i$ and class $y_i$ receives sample weight
 \begin{equation}\label{eq:weight}
 w_i = \frac{1}{\max(n_{g_i, y_i},\, 10)}, \qquad \tilde{w}_i = \frac{w_i}{\frac{1}{N_{\text{tr}}}\sum_{j=1}^{N_{\text{tr}}} w_j},
 \end{equation}
@@ -285,16 +284,13 @@ with learning rate $\nu = 0.1$. At iteration $m$, tree $h_{k,m}$ fits the negati
 \paragraph{3. Multi-task upper-body hierarchical graph network (UbH-GCN-MT).}
 The backbone preserves UbH-GCN~\cite{ubhgcn2024} (built on the ST-GCN spatio-temporal design~\cite{yan2018stgcn}) and comprises three components:
 \begin{itemize}
-    \item \emph{Nose-rooted UbH-Graph:} Breadth-first search (BFS) from the nose (0-based Halpe-136 index 0) over 13 anatomical edges partitions 14 joints into five tiers: $H_0 = \{\text{nose}\}$, $H_1 = \{\text{eyes, crown, neck}\}$, $H_2 = \{\text{ears, shoulders, mid-hip}\}$, $H_3 = \{\text{elbows}\}$, and $H_4 = \{\text{wrists}\}$, yielding $N_L = 4$ adjacent tier pairs $(H_\ell, H_{\ell+1})$. All nodes in $H_\ell$ connect densely to $H_{\ell+1}$ across five edge subsets $S = \{s_{\text{id}}, s_{\text{cf}}, s_{\text{cp}}, s_{\text{cf2}}, s_{\text{cp2}}\}$ (identity, 1-hop and 2-hop centrifugal/centripetal). Adjacency matrices are parameterized as learnable tensors $\mathbf{P}_{\ell,s}$ initialized from anatomy. \emph{Paper-versus-code discrepancy:} Section~3.1 and Supplementary Algorithm~2 of Wu et al.~\cite{ubhgcn2024} specify symmetric normalization $\Lambda^{-1/2}\mathbf{A}\Lambda^{-1/2}$, whereas the official \texttt{graph/tools.py} file (reused verbatim here) calls \texttt{normalize\_digraph} (column-degree normalization $\mathbf{A}\mathbf{D}^{-1}$) and computes the 2-hop subsets via \texttt{k\_adjacency} on the normalized matrices.
-    \item \emph{Spatio-temporal residual blocks (10 blocks):} Input $\mathbf{X} \in \mathbb{R}^{B \times 3 \times 16 \times 14}$ ($B = 64$ batch size) passes through \texttt{BatchNorm1d(42)} and 10 residual blocks with channel widths $64{\times}4 \to 128{\times}3 \to 256{\times}3$ ($\approx 1.13$M parameters). Temporal stride 2 at blocks 5 and 8 shrinks sequence length $T: 16 \to 8 \to 4$. Inside each block, spatial convolution (\texttt{UbH\_Gconv}) projects $\mathbf{F}_{\text{in}}$ via a $1\times 1$ map $\Phi_\ell$, applies adaptive adjacency $\mathbf{P}_{\ell,s}$ and pointwise map $\Theta_{\ell,s}$, and applies batch normalization (BN):
+    \item \emph{Nose-rooted UbH-Graph:} Breadth-first search (BFS) from the nose (0-based Halpe-136 index 0) over 13 anatomical edges partitions 14 joints into five tiers: $H_1 = \{\text{nose}\}$, $H_2 = \{\text{eyes, crown, neck}\}$, $H_3 = \{\text{ears, shoulders, mid-hip}\}$, $H_4 = \{\text{elbows}\}$, and $H_5 = \{\text{wrists}\}$, yielding $N_L = 4$ adjacent tier pairs $(H_\ell, H_{\ell+1})$ for $\ell = 1,\dots,N_L$. All nodes in $H_\ell$ connect densely to $H_{\ell+1}$ across five edge subsets $S = \{s_{\text{id}}, s_{\text{cf}}, s_{\text{cp}}, s_{\text{cf2}}, s_{\text{cp2}}\}$ (identity, 1-hop and 2-hop centrifugal/centripetal). Adjacency matrices are parameterized as learnable tensors $\mathbf{P}_{\ell,s}$ initialized from anatomy. \emph{Paper-versus-code discrepancy:} Section~3.1 and Supplementary Algorithm~2 of Wu et al.~\cite{ubhgcn2024} specify symmetric normalization $\Lambda^{-1/2}\mathbf{A}\Lambda^{-1/2}$, whereas the official \texttt{graph/tools.py} file (reused verbatim here) calls \texttt{normalize\_digraph} (column-degree normalization $\mathbf{A}\mathbf{D}^{-1}$) and computes the 2-hop subsets via \texttt{k\_adjacency} on the normalized matrices.
+    \item \emph{Spatio-temporal residual blocks (10 blocks):} Input $\mathbf{X} \in \mathbb{R}^{B \times 3 \times 16 \times 14}$ ($B = 64$ batch size) passes through \texttt{BatchNorm1d(42)} and 10 residual blocks with channel widths $64{\times}4 \to 128{\times}3 \to 256{\times}3$ ($\approx 1.13$M parameters). Temporal stride 2 at blocks 5 and 8 shrinks sequence length $T: 16 \to 8 \to 4$. Inside each block, spatial convolution (\texttt{UbH\_Gconv}) projects $\mathbf{F}_{\text{in}}$ via a $1\times 1$ map $\Phi_\ell$, applies adaptive adjacency $\mathbf{P}_{\ell,s}$ and pointwise map $\Theta_{\ell,s}$, and applies batch normalization (BN). Writing $\mathbf{U}_{\ell,s} = \mathbf{P}_{\ell,s}\,\Phi_\ell(\mathbf{F}_{\text{in}})\,\Theta_{\ell,s}$, the hierarchical graph convolution is
     \begin{equation}\label{eq:ubhgcn}
-    \begin{aligned}
-    \mathbf{F}_{\text{UbH}} = \mathrm{ReLU}\!\Biggl(&\mathrm{BN}\!\Biggl[\sum_{\ell=1}^{N_L} \Big\|_{s \in S \setminus \{s_{\text{id}}\}} \!\bigl(\mathbf{P}_{\ell,s}\,\Phi_\ell(\mathbf{F}_{\text{in}})\,\Theta_{\ell,s} \\[-4pt]
-    &\qquad + \mathbf{P}_{\ell,s_{\text{id}}}\,\Phi_\ell(\mathbf{F}_{\text{in}})\,\Theta_{\ell,s_{\text{id}}}\bigr)\Biggr] + \mathbf{R}(\mathbf{F}_{\text{in}})\Biggr),
-    \end{aligned}
+    \mathbf{F}_{\text{UbH}} = \mathrm{ReLU}\!\Biggl(\mathrm{BN}\!\Biggl[\sum_{\ell=1}^{N_L} \Big\|_{s \in S \setminus \{s_{\text{id}}\}} \!\bigl(\mathbf{U}_{\ell,s} + \mathbf{U}_{\ell,s_{\text{id}}}\bigr)\Biggr] + \mathbf{R}(\mathbf{F}_{\text{in}})\Biggr),
     \end{equation}
-    where $\|$ denotes channel concatenation and $\mathbf{R}$ is the residual shortcut (accumulated sequentially over $\ell$ to save GPU memory, mathematically identical to the official layer). Temporal modeling (\texttt{MultiScale\_TemporalConv}) concatenates four parallel branches: two dilated $5\times 1$ convolutions (\texttt{dilation} = 1, 2), one $3\times 1$ max-pool branch, and one $1\times 1$ branch. Global average pooling over $(T, V)$ and \texttt{Dropout(0.25)} follow block 10.
-    \item \emph{Multi-task head~\cite{caruana1997} and BLV loss~\cite{wang2023blv}:} UbH-GCN-MT attaches a second linear head to the shared backbone and optimizes the unweighted sum $\mathcal{L} = \mathcal{L}_{\text{BLV}}^{\text{emo}} + \mathcal{L}_{\text{BLV}}^{\text{beh}}$. During training, BLV adds positive rarity-scaled noise to each class logit before softmax cross-entropy:
+    where $\|$ denotes channel concatenation and $\mathbf{R}$ is the residual shortcut. Temporal modeling (\texttt{MultiScale\_TemporalConv}) concatenates four parallel branches: two dilated $5\times 1$ convolutions (\texttt{dilation} = 1, 2), one $3\times 1$ max-pool branch, and one $1\times 1$ branch. Global average pooling over $(T, V)$ and \texttt{Dropout(0.25)} follow block 10.
+    \item \emph{Multi-task head~\cite{caruana1997} and BLV loss~\cite{wang2023blv}:} UbH-GCN-MT attaches a second linear head to the shared backbone and optimizes the unweighted sum $\mathcal{L} = \mathcal{L}_{\text{BLV}}^{\text{emo}} + \mathcal{L}_{\text{BLV}}^{\text{beh}}$ (emo: emotion; beh: behavior). During training, BLV adds positive rarity-scaled noise to each class logit before softmax cross-entropy:
     \begin{equation}\label{eq:blv}
     \begin{aligned}
     \tilde{z}_k &= z_k + |\delta_{k,\text{clip}}|\,\frac{c_k}{\max_j c_j}, \qquad c_k = \log\!\left(\frac{N_{\text{tr}}}{n_k}\right), \\
@@ -304,12 +300,23 @@ The backbone preserves UbH-GCN~\cite{ubhgcn2024} (built on the ST-GCN spatio-tem
     where $z_k$ is the raw logit, $n_k$ is the training count of class $k$, $\sigma = 4$, and $\delta_k$ is sampled independently per sample and per class $k$. Perturbations are disabled at inference. \emph{Adaptation from source papers:} Original BLV~\cite{wang2023blv} clamps noise to $[0, 1]$ (Section~4.5 and Appendix), whereas Eq.~(11) of UbH-GCN~\cite{ubhgcn2024} omits clipping. We keep the official UbH-GCN code behavior: \emph{clamping $\delta_k$ to $[-1, 1]$ before taking the absolute value}. UbH-GCN-MT was selected based on an earlier clip-block experiment where it led single-task UbH-GCN by $+1.9$ emotion points. That gain does not repeat on video-group splits (Section~\ref{sec:ketqua}), but the backbone remained fixed with the TriSkel specification. Training runs once for both tasks, yet inference loads \emph{two separate checkpoints} because the best validation epoch differs between emotion and behavior in 15/15 VG-4cam runs.
 \end{itemize}
 
-\begin{figure}[!t]
-\centering
-\resizebox{\textwidth}{!}{\input{figures/en/bamohinh}}
-\caption{Mechanisms of the three models inside TriSkel: (a)~LR uses a single linear weight matrix, (b)~HGB sums 100 additive decision trees, and (c)~UbH-GCN-MT operates on a five-level nose-rooted upper-body joint graph with two task heads.}
-\label{fig:bamohinh}
-\end{figure}
+\begin{table}[!t]
+\centering\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\setlength{\extrarowheight}{1.2pt}
+\renewcommand{\arraystretch}{1.18}
+\caption{Comparison of the core mechanisms of the three component models inside TriSkel.}
+\label{tab:bamohinh}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Model} & \textbf{Input} & \textbf{Decision mechanism} & \textbf{Strength and limitation on AIDE} \\
+\midrule
+LR & 244 clip summary features & One linear hyperplane over all features & Low overfitting risk on small data; cannot combine nonlinear thresholds across features. \\
+HGB & 244 clip summary features & Additive sum of 100 threshold-splitting trees & Captures nonlinear combinations and native missing values; discards frame order. \\
+UbH-GCN-MT & Sequence of 16 frames $\times$ 14 joints & 5-tier graph and temporal convolutions; 2 task heads & Learns motion trajectories directly without hand-crafted summaries; high run variance on 2,898 clips. \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \subsection{Class-Prior Adjustment and Equal-Weight Fusion (TriSkel)}\label{sec:ghep}
 
@@ -319,7 +326,7 @@ q_k^m = \frac{(p_k^m + \varepsilon) / (\pi_k^m)^\tau}{\sum_{j=1}^{K} (p_j^m + \v
 \bar{q}_k = \frac{1}{3}\sum_{m} q_k^m, \qquad
 \hat{y} = \arg\max_k \bar{q}_k,
 \end{equation}
-with fixed $\tau = 1$ and $\varepsilon = 10^{-9}$ (matching \texttt{EPS = 1e-9} in \texttt{fusion.py}). For a \emph{single} model, this matches post-hoc logit adjustment of Menon et al.~\cite{menon2021} (Eq.~9), because $\arg\max_k q_k^m = \arg\max_k[\log(p_k^m + \varepsilon) - \tau\log\pi_k^m]$. We fix $\tau = 1$ instead of tuning on \emph{val} because \emph{val} contains very few rare-class clips.
+with fixed $\tau = 1$ and $\varepsilon = 10^{-9}$. For a \emph{single} model, this matches post-hoc logit adjustment of Menon et al.~\cite{menon2021} (Eq.~9), because $\arg\max_k q_k^m = \arg\max_k[\log(p_k^m + \varepsilon) - \tau\log\pi_k^m]$. We fix $\tau = 1$ instead of tuning on \emph{val} because \emph{val} contains very few rare-class clips.
 
 \emph{Three extensions beyond Menon et al.~\cite{menon2021}:} (i)~renormalizing each $q_k^m$ onto the probability simplex before equal-weight ($1/3$) averaging across three heterogeneous models, (ii)~setting $\pi_k^m$ to the group--class reweighted effective prior for HGB and LR, and (iii)~applying post-hoc adjustment atop UbH-GCN-MT already trained with BLV without separate temperature scaling. Table~\ref{tab:vidu} walks through Eq.~(\ref{eq:ghep}) on real \texttt{clip 1141} (true label \emph{Talking}): raw averaging picks \emph{Looking Around} (0.54), whereas per-model adjustment puts \emph{Talking} first (0.58).
 
@@ -369,7 +376,7 @@ BLV~\cite{wang2023blv} & Rarity-scaled logit noise $c_k/\max_j c_j$, disabled at
 Logit Adjustment~\cite{menon2021} & Post-hoc adjustment at $\tau = 1$, equivalent to subtracting $\log\pi_k$ in log-probability space ($\varepsilon = 10^{-9}$). & Renormalizes $q_k^m$ to sum to 1 before equal averaging of 3 models; uses $\tilde{w}_i$-weighted $\pi_k$ for HGB/LR; stacks atop BLV-trained UbH-GCN-MT without temperature scaling. \\
 HGB / LightGBM~\cite{friedman2001gbm,ke2017lightgbm} & Additive multiclass boosting (100 trees, $\nu=0.1$, 31 leaves); histogram binning and missing-value splits. & Uses scikit-learn's \texttt{HistGradientBoostingClassifier}~\cite{pedregosa2011sklearn}, not LightGBM (no GOSS/EFB). \\
 LR / RF~\cite{cox1958,breiman2001rf} & L2-regularized logistic model; 500-tree random forest. & Multinomial softmax LR with median imputation and z-scoring; unstandardized RF with \texttt{balanced\_subsample}. \\
-MediaPipe~\cite{lugaresi2019mediapipe} & Perception-pipeline framework (auxiliary face trial only). & The 2019 paper describes the framework; 52 blendshapes and head angles come from its \emph{Face Landmarker} module. \\
+MediaPipe~\cite{lugaresi2019mediapipe} & Perception-pipeline framework (auxiliary face trial only). & The 2019 paper describes the framework; 57 per-frame descriptors (52 blendshapes, two eye-openness scores, one mouth-openness score, and two head angles) come from its \emph{Face Landmarker} module. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -400,7 +407,7 @@ R_k = \frac{\text{TP}_k}{\text{TP}_k+\text{FN}_k},\;
 \text{F1}_k = \frac{2P_k R_k}{P_k+R_k},\;
 \text{macro-F1} = \frac{1}{K}\!\sum_{k=1}^{K}\text{F1}_k,
 \end{equation}
-where $\text{TP}_k, \text{FP}_k, \text{FN}_k$ denote true positives, false positives, and false negatives for class $k$ (setting $\text{F1}_k = 0$ if $2\text{TP}_k + \text{FP}_k + \text{FN}_k = 0$). Accuracy is secondary because predicting only \emph{Peace} yields 59.6\% Accuracy but 14.9 macro-F1 (only \emph{Normal Driving}: 43.0\% Accuracy, 8.6 macro-F1). Every difference carries a 95\% confidence interval (CI) via \textbf{video-group cluster bootstrap}~\cite{fieldwelsh2007}: confusion matrices are summed per video group ($G$ groups), $G$ groups are resampled with replacement jointly for both models using identical draw weights across 2,000 replicates, and $[2.5\%, 97.5\%]$ percentiles are reported.
+where $P_k$ is \emph{precision}, $R_k$ is \emph{recall}, and $\text{TP}_k, \text{FP}_k, \text{FN}_k$ denote true positives, false positives, and false negatives for class $k$ (setting $\text{F1}_k = 0$ if $2\text{TP}_k + \text{FP}_k + \text{FN}_k = 0$). Accuracy is secondary because predicting only \emph{Peace} yields 59.6\% Accuracy but 14.9 macro-F1 (only \emph{Normal Driving}: 43.0\% Accuracy, 8.6 macro-F1). Every difference carries a 95\% confidence interval (CI) via \textbf{video-group cluster bootstrap}~\cite{fieldwelsh2007}: confusion matrices are summed per video group ($G$ groups), $G$ groups are resampled with replacement jointly for both models using identical draw weights across 2,000 replicates, and $[2.5\%, 97.5\%]$ percentiles are reported.
 
 \paragraph{Fair baselines.}
 Baselines include the majority-class predictor, LR, RF, and HGB on 196 basic features, and single-task UbH-GCN. Because TriSkel applies class-prior adjustment, we add \textbf{HGB + adjusted} (the same 196-D HGB divided by its training class prior at $\tau = 1$ via Eq.~(\ref{eq:ghep})) and likewise evaluate prior-adjusted UbH-GCN in Table~\ref{tab:sosanh}. Because LR, RF, and HGB require no \emph{val} set, they train on $\text{train} \cup \text{val}$ ($\approx 20\%$ more data than TriSkel's tabular components: 18.3--20.5\% across the three video-group splits and 21.5\% on Official).
@@ -452,15 +459,19 @@ Table~\ref{tab:chinh} and Fig.~\ref{fig:off_vg4} report results across all four 
 \cmidrule(lr){2-3}\cmidrule(lr){4-7}\cmidrule(lr){8-9}\cmidrule(l){10-11}
 \textbf{Model} & Emo & Beh & Emo & Acc & Beh & Acc & Emo & Beh & Emo & Beh \\
 \midrule
+\multicolumn{11}{@{}l}{\emph{Baselines}} \\
 Majority class & 14.9 & 8.3 & 14.9 & 59.6 & 8.6 & 43.0 & 14.9 & 8.6 & 14.9 & 8.6 \\
 LR (196-D) & 39.9 & 59.3 & 25.7 & 36.0 & 40.7 & 53.9 & 26.5 & 42.3 & 26.8 & 42.7 \\
 RF (196-D) & 56.3 & 57.3 & 21.9 & \textbf{60.7} & 40.0 & 65.6 & 23.3 & 40.3 & 23.8 & 40.0 \\
 HGB (196-D) & 58.9 & 58.9 & 25.6 & \underline{59.9} & 44.5 & \textbf{68.6} & 26.9 & 45.2 & 28.0 & 46.2 \\
-HGB + adjusted & \textbf{61.7} & 62.3 & 28.4 & 57.0 & 47.4 & \underline{67.8} & \textbf{30.3} & \underline{48.6} & \underline{31.7} & 47.5 \\
 UbH-GCN (single-task) & 59.4 & 62.0 & 26.5 & 57.0 & 44.4 & 65.4 & 24.3 & 44.2 & 26.2 & 42.2 \\
+\midrule
+\multicolumn{11}{@{}l}{\emph{Prior-adjusted baseline (fair comparison)}} \\
+HGB + adjusted & \textbf{61.7} & 62.3 & 28.4 & 57.0 & 47.4 & \underline{67.8} & \textbf{30.3} & \underline{48.6} & \underline{31.7} & 47.5 \\
+\midrule
+\multicolumn{11}{@{}l}{\emph{Our variant and ensembles}} \\
 UbH-GCN-MT (multi-task) & 61.0 & 62.9 & 25.1 & 58.7 & 42.2 & 62.6 & 24.7 & 42.3 & 27.3 & 43.8 \\
 TriSkel w/o GCN (CPU) & 58.0 & \underline{65.9} & \underline{30.3} & 55.9 & \underline{49.5} & 67.0 & 27.5 & 47.0 & 31.1 & \underline{48.2} \\
-\midrule
 \textbf{TriSkel (full)} & \underline{61.6} & \textbf{69.0} & \textbf{30.8} & 56.4 & \textbf{50.1} & 67.3 & \underline{28.2} & \textbf{49.0} & \textbf{31.8} & \textbf{49.2} \\
 \bottomrule
 \end{tabular}
@@ -469,7 +480,7 @@ TriSkel w/o GCN (CPU) & 58.0 & \underline{65.9} & \underline{30.3} & 55.9 & \und
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\textwidth]{figures/en/official_vs_vg4.pdf}
-\caption{Macro-F1 comparison across eight models between Official (hollow circles, video-leaked) and VG-4cam (filled circles, no detected leakage). The dashed ``Floor'' line marks always predicting the majority class (14.9\% emotion, 8.6\% behavior on VG-4cam, 8.3\% on Official). All model families drop sharply on unseen segments; LR drops less on emotion because its starting score is lower.}
+\caption{Macro-F1 comparison across eight models between Official (hollow circles, video-leaked) and VG-4cam (filled circles, no detected leakage). The dashed ``Floor'' line marks always predicting the majority class (14.9\% emotion, 8.6\% behavior on VG-4cam, 8.3\% on Official). LR, RF, HGB, and UbH-GCN are baselines; HGB + adjusted is the fair-comparison baseline; UbH-GCN-MT and the two TriSkel versions are our models. All model families drop sharply on unseen segments; LR drops less on emotion because its starting score is lower.}
 \label{fig:off_vg4}
 \end{figure}
 
@@ -645,8 +656,52 @@ On AIDE, the data-splitting strategy affects evaluation scores more strongly tha
 \end{itemize}
 Improved rare-class recognition comes at the cost of slightly lower Accuracy ($-1.3$ behavior points, $-3.6$ emotion points relative to HGB, computed from unrounded values) and more false positives. Next steps include grouping clips by driver identity, collecting more rare-class samples, separately ablating the 48 hand--head features and group--class weights on VG-4cam, and validating TriSkel on datasets outside AIDE.
 
+% =========================================================================
+\section{Lessons in Scientific Methodology}
+% =========================================================================
+
+\subsection{Reading Literature and Reproducing Baselines}
+
+Headline tables rarely tell the full story of a paper. Readers need to check the split protocol, metric definitions, and appendices to know what a reported score measures. Reading 15 AIDE papers in full showed that none splits by source video or driver. PRISM-MTL uses a 64:16:20 split in which 63.4--68.3\% of test clips fall in the Official training split of prior studies, so its numbers are not comparable to earlier tables.
+
+Published code also diverges from printed equations. For UbH-GCN, the 77.5\% figure in the main table comes from a four-stream ensemble, while the single-stream score in Supplementary Table~1 is 72.74\%. Inspecting the released code shows graph normalization running $\mathbf{A}\mathbf{D}^{-1}$ and BLV clipping noise to $[-1, 1]$ (Table~\ref{tab:saikhac}). Reproducing the baseline before modifying anything ensures that later gains come from the new method instead of silent implementation drift.
+
+\subsection{Detecting and Preventing Data Leakage}
+
+Samples in real datasets are rarely independent. Long recordings are sliced into short clips, and one participant can appear across dozens of records. Random splitting at the smallest sample unit places cuts from the same source into both training and test sets. Models then memorize background cues or individual quirks instead of the target task. Such leakage stays hidden when group identifiers are absent: on AIDE, missing video IDs led all 15 reviewed papers to split by clip, pushing UbH-GCN emotion macro-F1 from 26.5 to 59.4.
+
+Preventing leakage spans the entire pipeline. Grouping must follow the source unit across training, validation, and test partitions. Every data-dependent statistic, including scaling parameters, group--class weights, and class priors $\pi_k$, must be estimated strictly inside each training fold. When leakage is suspected, a direct causal check beats speculation. Holding the 609 Official test clips fixed and comparing clips with and without a same-video training partner isolated a 22.9-point emotion Accuracy inflation from video overlap.
+
+\subsection{Auditing Data, Feasibility Ceilings, and Research Questions}
+
+Many task constraints appear directly in the raw data before any model is trained. Severe label skew (\emph{Dozing Off} has 31 clips) and an oblique side camera that lets MediaPipe detect faces in 68.5\% of frames are physical ceilings that network tweaks seldom overcome. Checking an upper bound on ground-truth labels is also faster than training a full pipeline. For the behavior-to-emotion cascade idea, even oracle behavior labels reached 19.6 emotion macro-F1 (below HGB's 27.0), ruling out that direction without a single training run.
+
+Research questions should adapt to what the data show. This project began with lightweight skeleton classification, yet auditing AIDE revealed that the evaluation split distorted results far more than model choice. Shifting focus to construct a video-group split first gave every subsequent model comparison a reliable footing.
+
+\subsection{Experimental Design, Controls, and Sensitivity Checks}
+
+Iterating across many variants on one split and keeping the highest score invites false positives. UbH-GCN-MT beat single-task UbH-GCN on an early exploratory split yet fell behind on VG-4cam. Separating exploration from confirmation, and fixing the model configuration and primary comparisons before scoring on the evaluation split, guards against mistaking noise for progress.
+
+Attributing a gain to a new input modality requires a negative control that isolates the accompanying mechanism. Blending MediaPipe facial features with UbH-GCN-MT lifted emotion macro-F1, yet replacing all facial features with 70 skeleton features under the same linear blend produced a similar jump. Linear ensembling explained most of the gain, not facial cues.
+
+When an evaluation split relies on an inferred grouping rule, sensitivity checks test whether conclusions survive changes to that rule. Re-running on VG-2cam, raising the grouping threshold to 0.93 in VG-2cam-93, and removing Round~1 (the 600-clip highway cluster) separated durable findings from fragile ones: behavior gains held across every slice, whereas emotion gains shifted with the split.
+
+\subsection{Metrics, Fair Baselines, Error Analysis, and Statistics}
+
+Evaluation metrics should reflect the operational goal. Under heavy class imbalance, majority classes dominate Accuracy and mask rare-class failures, whereas macro-F1 weights every class equally. Aggregate numbers still hide where a model succeeds or stalls. Per-class inspection showed that TriSkel's behavior gain concentrates in \emph{Talking} (F1 rising from 12.4\% to 27.3\%), while \emph{Dozing Off} and rare emotions remain bounded by sample size.
+
+Comparisons stay fair when baselines receive the same preprocessing and post-processing as the proposed system. Applying identical class-prior adjustment to HGB and UbH-GCN showed that post-processing accounts for most of TriSkel's behavior margin. This pairs with parsimony: complex deep networks do not beat simpler models by default. On VG-4cam, HGB matched UbH-GCN, and dropping the graph network (CPU-only TriSkel) reached 30.3 / 49.5 against 30.8 / 50.1 for the full system, so a small marginal gain must be weighed against GPU deployment cost.
+
+A single point estimate cannot settle a comparison. When clips cluster inside source videos, clip-level intervals underestimate uncertainty and must be replaced by video-group \emph{cluster bootstrap}. Neural networks also vary across random initializations, so multi-seed runs and reported dispersion are necessary, a practice omitted by 6 of 7 reviewed multi-task AIDE papers.
+
+\subsection{Scientific Honesty, Bounded Scope, and Reproducibility}
+
+Negative trials belong in the scientific record. Documenting all seven discarded directions, from adding hand joints to test-time adaptation, keeps future work from repeating dead ends. Trade-offs belong beside positive results as well: higher rare-behavior recall in TriSkel comes with lower rare-class precision and lower Accuracy, costs that matter before practical deployment.
+
+Claims should stay within the boundary directly tested by the data. Because AIDE omits driver identities, every conclusion in this paper applies to \emph{unseen video segments} and does not extend to \emph{unseen drivers}. Packaging source code, all three split files, and saved model probabilities lets any reader recompute every table and confidence interval in under one minute.
+
 \paragraph{Code and data availability.}
-The AIDE dataset is released by its original authors~\cite{aide2023}. Reproducible source code, all three video-group splits, and saved model probabilities are packaged in \texttt{submission/}. Running \texttt{scripts/5\_evaluate.py} recomputes all main metrics and confidence intervals without requiring a GPU or raw images, and the prior-adjusted HGB and UbH-GCN comparisons follow directly from the saved probabilities via Eq.~(\ref{eq:ghep}).
+The AIDE dataset is released by its original authors~\cite{aide2023}. Reproducible source code, all three video-group splits, and saved model probabilities are available in the repository \texttt{SC102-Driver-Emotion-Behavior}. Running \texttt{scripts/5\_evaluate.py} recomputes all main metrics and confidence intervals without requiring a GPU or raw images, and the prior-adjusted HGB and UbH-GCN comparisons follow directly from the saved probabilities via Eq.~(\ref{eq:ghep}).
 
 \let\oldthebibliography\thebibliography
 \renewcommand{\thebibliography}[1]{%
