@@ -20,7 +20,7 @@ FUSED = ("TriSkel", "TriSkel, bỏ hiệu chỉnh", "TriSkel, bỏ UbH-GCN-MT", 
 VIDEO_SPLITS = C.SPLIT_NAMES[1:]
 # các dòng của từng bảng: (tên trong báo cáo, tên mô hình ở đây)
 TABLE7 = [("Lớp đông nhất",) * 2, ("LR (196 chiều)", "LR"), ("RF (196 chiều)", "RF"), ("HGB (196 chiều)", "HGB"),
-          ("HGB + hiệu chỉnh", "HGB 196 + hiệu chỉnh"), ("UbH-GCN (đơn nhiệm)", "UbH-GCN"), ("UbH-GCN-MT (đa nhiệm)", "UbH-GCN-MT"),
+          ("UbH-GCN (đơn nhiệm)", "UbH-GCN"), ("HGB + hiệu chỉnh", "HGB 196 + hiệu chỉnh"), ("UbH-GCN-MT (đa nhiệm)", "UbH-GCN-MT"),
           ("TriSkel bỏ GCN (CPU)", "TriSkel, bỏ UbH-GCN-MT"), ("TriSkel (đầy đủ)", "TriSkel")]
 TABLE8 = [("TriSkel", "HGB"), ("TriSkel", "UbH-GCN"), ("TriSkel", "UbH-GCN + hiệu chỉnh"), ("TriSkel", "3×UbH-GCN + hiệu chỉnh"),
           ("TriSkel", "HGB 196 + hiệu chỉnh"), ("TriSkel", "TriSkel, bỏ UbH-GCN-MT"), ("UbH-GCN", "HGB"), ("UbH-GCN-MT", "UbH-GCN")]

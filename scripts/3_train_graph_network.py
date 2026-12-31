@@ -1,7 +1,7 @@
 """Bước 3. Huấn luyện mạng đồ thị (GPU, khoảng 6 phút mỗi lần chạy) → predictions/<mô hình>_<cách chia>.csv và weights/
 
     python scripts/3_train_graph_network.py --model UbH-GCN-MT --split VG-4cam                 đủ 5 vòng × 3 lần chạy
-    python scripts/3_train_graph_network.py --model UbH-GCN --split VG-4cam --fold 1 --seed 1  một lần chạy
+    python scripts/3_train_graph_network.py --model UbH-GCN --split VG-4cam --fold 0 --seed 1  một lần chạy (fold 0 là Vòng 1)
 
 UbH-GCN: mỗi nhiệm vụ một mạng. UbH-GCN-MT: một mạng, hai đầu ra. Xác suất của lần chạy đã có trong file sẽ được thay mới.
 """
@@ -20,7 +20,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("--model", default="UbH-GCN-MT", choices=["UbH-GCN", "UbH-GCN-MT"])
 ap.add_argument("--split", default="VG-4cam", choices=C.SPLIT_NAMES)
-ap.add_argument("--fold", type=int, help="bỏ trống = mọi vòng")
+ap.add_argument("--fold", type=int, help="bỏ trống = mọi vòng; đánh số từ 0 (0 là Vòng 1)")
 ap.add_argument("--seed", type=int, help="bỏ trống = 1, 2, 3")
 ap.add_argument("--out", type=Path, default=C.PREDICTIONS)
 ap.add_argument("--weights", type=Path, default=C.WEIGHTS)
